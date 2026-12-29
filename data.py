@@ -12,6 +12,7 @@ logarithmic_bucket_edges = np.array(
         1 / 60,
         2 / 60,
         4 / 60,
+        8 / 60,
         15 / 60,
         30 / 60,
         1,
@@ -27,6 +28,8 @@ logarithmic_bucket_edges = np.array(
         16 * 60,
     ]
 )
+
+bucket_edge_labels = ["1 sec", "2 sec", "4 sec", "8 sec", "15 sec", "30 sec", "1 min", "2 min", "4 min", "8 min", "15 min", "30 min", "1 hr", "2 hrs", "4 hrs", "8 hrs", "16 hrs"]
 
 def time_horizon_1_0_data():
     return pd.read_json("https://raw.githubusercontent.com/METR/eval-analysis-public/refs/heads/main/reports/time-horizon-1-0/data/raw/runs.jsonl", lines=True)
@@ -87,9 +90,11 @@ def plot_bucketed_data(df, bar_heights, y_label):
     )
 
     ax.set_xticks(np.arange(len(logarithmic_bucket_edges)))
-    ax.set_xticklabels([f'{edge:g}' for edge in logarithmic_bucket_edges.round(2)])
-    ax.set_xlabel('Human minutes')
+    ax.set_xticklabels(bucket_edge_labels, rotation=45, ha='right')
+    ax.set_xlabel('Human task time')
     ax.set_ylabel(y_label)
+    if pd.api.types.is_integer_dtype(bar_heights):
+        ax.yaxis.get_major_locator().set_params(integer=True)
     ax.set_title(f'{y_label} per Time Range')
 
 def run_weights(df):
@@ -105,8 +110,7 @@ def paper_df_with_recomputed_weights():
     return paper_df
 
 if __name__ == "__main__":
-    #df = paper_df_with_recomputed_weights()
-    #plot_bucketed_data(df, bucketed_task_counts(df), "Task Counts")
-    #plot_bucketed_data(df, bucketed_weighted_success_rates(df), "Weighted Success Rates")
-    #plt.show()
-    print(get_model_release_dates())
+    df = paper_df_with_recomputed_weights()
+    plot_bucketed_data(df, bucketed_task_counts(df), "Task Counts")
+    plot_bucketed_data(df, bucketed_weighted_success_rates(df), "Weighted Success Rates")
+    plt.show()

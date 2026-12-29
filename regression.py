@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import time
-from data import paper_df_with_recomputed_weights, bucketed_weighted_success_rates, logarithmic_bucket_edges, standard_errors, MODELS_IN_PAPER
+from data import paper_df_with_recomputed_weights, bucketed_weighted_success_rates, logarithmic_bucket_edges, bucket_edge_labels, standard_errors, MODELS_IN_PAPER
 from dataclasses import dataclass
 
 
@@ -221,6 +221,8 @@ def plot_th_fit(model_df, result, title, ax=None):
     weights = model_df["recomputed_weight"].to_numpy(copy=True)
     errors = 2 * standard_errors(rates.to_numpy(), weights)
     ax.set_xscale("log")
+    ax.set_xticks(logarithmic_bucket_edges[::2], bucket_edge_labels[::2], rotation=45, ha="right")
+    ax.minorticks_off()
     ax.bar(logarithmic_bucket_edges[:-1], rates, yerr=errors, width=np.diff(logarithmic_bucket_edges), align="edge", alpha=0.3)
     if result.converged:
          ax.plot(grid_minutes, compute_success_prob(grid_minutes, result.a, result.b))
@@ -232,8 +234,8 @@ def all_regresion_results(df):
         4,
         figsize=(18, 12),
         sharex=True,
-        sharey=True,  # Optional: keeps scales aligned across models
-        constrained_layout=True,  # Prevents titles and tick labels from overlapping
+        sharey=True,
+        constrained_layout=True,
     )
 
     for alias, ax in zip(MODELS_IN_PAPER, axes.flat):
@@ -244,12 +246,8 @@ def all_regresion_results(df):
     for ax in axes.flat[len(MODELS_IN_PAPER) :]:
         ax.set_visible(False)
 
-def compare_regression_runtimes(df):
-    
-    for alias in MODELS_IN_PAPER:
-        model_df = df[df["alias"] == alias]
-        result = th_logistic_fit(model_df)
-
+    fig.supxlabel("Task length (human time)")
+    fig.supylabel("Success Probability")
 
 if __name__ == "__main__":
     df = paper_df_with_recomputed_weights()

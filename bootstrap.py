@@ -1,7 +1,7 @@
 from data import MODELS_IN_PAPER, get_model_release_dates, paper_df_with_recomputed_weights
 import pandas as pd
 import matplotlib.pyplot as plt
-from trend import compute_time_horizons_1_0, plot_time_horizons, fit_trend_line, number_dates, unnumber_dates
+from trend import compute_time_horizons_1_0, plot_time_horizons, fit_trend_line, number_dates, unnumber_dates, set_th_axes_and_title, add_plot_text
 from collections import defaultdict
 import numpy as np
 
@@ -51,33 +51,33 @@ def get_model_bounds(bootstrap_results, time_horizons):
     lo, hi = np.array([np.nanpercentile(bootstrap_results[a], [2.5, 97.5]) for a in time_horizons["alias"]]).T
     return np.array([lo, hi])
     
-def plot_bootstrap_results(time_horizons, bootstrap_results, title):
+def plot_bootstrap_results(time_horizons, bootstrap_results, success_rate):
     number_release_dates = number_dates(time_horizons["release_date"]).to_numpy(copy=True)
     grid = np.arange(0, number_release_dates.max() + 1)
     predictions = 2 ** (np.outer(bootstrap_results["m"], grid) + bootstrap_results["b"].to_numpy()[:, None])
     lower, upper = np.percentile(predictions, [2.5, 97.5], axis=0)
     model_bounds = get_model_bounds(bootstrap_results, time_horizons)
-    bounds = get_model_bounds(bootstrap_results, time_horizons)          # shape (2, N): [lower, upper
-    yerr = np.vstack([time_horizons["time_horizon"] - bounds[0], bounds[1] - time_horizons["time_horizon"]])      # h = point estimates, same order
+    bounds = get_model_bounds(bootstrap_results, time_horizons)
+    yerr = np.vstack([time_horizons["time_horizon"] - bounds[0], bounds[1] - time_horizons["time_horizon"]])
     yerr = np.clip(yerr, 0, None) 
     fig, ax = plt.subplots()
-    ax.set_title(title)
-    ax.set_yscale('log', base=2)
+    set_th_axes_and_title(ax, success_rate)
     ax.errorbar(
     time_horizons["release_date"],
     time_horizons["time_horizon"],
     yerr=yerr,
-    fmt="o",  # Marker style for points
+    fmt="o",
     color="#1f77b4",
-    ecolor="#1f77b4",  # Error bar color
+    ecolor="#1f77b4",
     elinewidth=1.5,
     capsize=3,
     alpha=0.8,
     )
-    m, b, y = fit_trend_line(time_horizons["release_date"], time_horizons["time_horizon"])
+    m, b, y, r2 = fit_trend_line(time_horizons["release_date"], time_horizons["time_horizon"])
     ax.plot(time_horizons["release_date"], y, color="black")
     ax.fill_between(unnumber_dates(grid), lower, upper, color="steelblue", alpha=0.3, label="Shaded Region")
-    
+    add_plot_text(ax, r2, 1/m)    
+
 def bootstrap(df, model_release_dates, n, seed, success_rate=0.5, output_filename="bootstrap_results.csv"):
     results = defaultdict(list)
     samples_struct = build_samples_struct(df)
@@ -113,7 +113,8 @@ if __name__ == '__main__':
     results_80 = pd.read_csv("bootstrap_results_0_8.csv")
     calculate_doubling_times(results_50)
     calculate_doubling_times(results_80)
-    time_horizons = compute_time_horizons_1_0(paper_df, model_release_dates)
-    plot_time_horizons(time_horizons, "50% Success Rate Time Horizons")
-    plot_bootstrap_results(time_horizons, results_50, "50% Success Rate Time Horizons")
+    time_horizons_50 = compute_time_horizons_1_0(paper_df, model_release_dates, success_rate=0.5)
+    time_horizons_80 = compute_time_horizons_1_0(paper_df, model_release_dates, success_rate=0.8)
+    plot_bootstrap_results(time_horizons_50, results_50, success_rate=0.5)
+    plot_bootstrap_results(time_horizons_80, results_80, success_rate=0.8)
     plt.show()
