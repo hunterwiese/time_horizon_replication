@@ -46,7 +46,13 @@ To prevent fits from blowing up for certain models, METR adds an L2 penalty on t
 
 # Plotting Time Horizons and Estimating Doubling Time
 
+<p align="center">
+  <img src="images/time_horizon_bootstrap.png" alt="50% time horizon versus model release date, with trend line and bootstrap confidence intervals" width="700">
+</p>
 
+<p align="center">
+  <img src="images/time_horizon_bootstrap_80.png" alt="80% time horizon versus model release date, with trend line and bootstrap confidence intervals" width="700">
+</p>
 
 trend.py plots each evaluated model with its release date on the x axis and the log base 2 of its time horizon on the y axis, which is computed using the logistic fits from regression.py.
 
