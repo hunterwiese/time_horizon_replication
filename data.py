@@ -6,6 +6,28 @@ import requests
 
 MODELS_IN_PAPER = ['GPT-2', 'davinci-002 (GPT-3)', 'gpt-3.5-turbo-instruct', 'GPT-4 0314', 'GPT-4 1106', 'GPT-4o', 'Claude 3.5 Sonnet (Old)', 'o1-preview', 'Claude 3.5 Sonnet (New)', 'o1', 'Claude 3.7 Sonnet', 'o3']
 
+
+logarithmic_bucket_edges = np.array(
+    [
+        1 / 60,
+        2 / 60,
+        4 / 60,
+        15 / 60,
+        30 / 60,
+        1,
+        2,
+        4,
+        8,
+        15,
+        30,
+        60,
+        2 * 60,
+        4 * 60,
+        8 * 60,
+        16 * 60,
+    ]
+)
+
 def time_horizon_1_0_data():
     return pd.read_json("https://raw.githubusercontent.com/METR/eval-analysis-public/refs/heads/main/reports/time-horizon-1-0/data/raw/runs.jsonl", lines=True)
 
@@ -19,14 +41,56 @@ def get_model_release_dates():
     release_dates_dict = yaml.safe_load(response.text)
     return release_dates_dict["date"]
 
+def log_bucketed_tasks(df):
+    df['log_minutes_bin'] = pd.cut(df['human_minutes'], bins=logarithmic_bucket_edges, right=False)
+    df['weighted_binary_success'] = df["score_binarized"] * df["recomputed_weight"]
+    return df.groupby('log_minutes_bin', observed=False)
+
+def bucketed_task_counts(df):
+    return log_bucketed_tasks(df)["task_id"].nunique()
+
+def standard_errors(rates, weights):
+    n_eff = np.sum(weights)**2/np.sum(weights**2)
+    return np.sqrt(rates*(1-rates)/n_eff)
+
+def bucketed_weighted_success_rates(df):
+    return log_bucketed_tasks(df)["weighted_binary_success"].sum() / log_bucketed_tasks(df)["recomputed_weight"].sum()
+
 def plot_task_lengths(df):
-    plt.figure()
-    task_lengths = df.groupby('task_id')['human_minutes'].mean()
-    plt.scatter(task_lengths.index, task_lengths.values)
-    plt.yscale('log')
-    plt.xlabel('task_id')
-    plt.ylabel('Human minutes')
-    plt.title('Task lengths scatter plot')
+    counts = bucketed_task_counts(df)
+    x = np.arange(len(counts))
+    fig, ax = plt.subplots()
+    ax.bar(
+        x,
+        counts.to_numpy(),
+        width=1.0,
+        align='edge',
+        edgecolor='black'
+    )
+
+    ax.set_xticks(np.arange(len(logarithmic_bucket_edges)))
+    ax.set_xticklabels([f'{edge:g}' for edge in logarithmic_bucket_edges.round(2)])
+    ax.set_xlabel('Human minutes')
+    ax.set_ylabel('Task Count')
+    ax.set_title('Task Counts per Time Range')
+
+def plot_bucketed_data(df, bar_heights, y_label):
+    counts = bucketed_weighted_success_rates(df)
+    x = np.arange(len(bar_heights))
+    fig, ax = plt.subplots()
+    ax.bar(
+        x,
+        bar_heights.to_numpy(),
+        width=1.0,
+        align='edge',
+        edgecolor='black'
+    )
+
+    ax.set_xticks(np.arange(len(logarithmic_bucket_edges)))
+    ax.set_xticklabels([f'{edge:g}' for edge in logarithmic_bucket_edges.round(2)])
+    ax.set_xlabel('Human minutes')
+    ax.set_ylabel(y_label)
+    ax.set_title(f'{y_label} per Time Range')
 
 def run_weights(df):
     runs_per_task = df.groupby(["alias", "task_id"])["run_id"].transform("nunique")
@@ -41,6 +105,8 @@ def paper_df_with_recomputed_weights():
     return paper_df
 
 if __name__ == "__main__":
-    df = time_horizon_1_0_data()
-    plot_task_lengths(df)
-    plt.show()
+    #df = paper_df_with_recomputed_weights()
+    #plot_bucketed_data(df, bucketed_task_counts(df), "Task Counts")
+    #plot_bucketed_data(df, bucketed_weighted_success_rates(df), "Weighted Success Rates")
+    #plt.show()
+    print(get_model_release_dates())

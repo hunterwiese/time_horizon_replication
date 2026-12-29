@@ -1,5 +1,5 @@
 
-from data import get_model_release_dates, time_horizon_1_0_data, paper_df_with_recomputed_weights
+from data import get_model_release_dates, paper_df_with_recomputed_weights
 from regression import th_logistic_fit, time_horizon_from_logistic
 import numpy as np
 import matplotlib.pyplot as plt
@@ -36,6 +36,9 @@ def compute_time_horizons_1_0(df, model_release_dates, success_rate = 0.5, short
 def number_dates(dates):
     dates = pd.to_datetime(dates)
     return (dates - GPT_2_RELEASE_DATE).dt.days
+
+def unnumber_dates(days):
+    return pd.to_datetime(GPT_2_RELEASE_DATE) + pd.to_timedelta(days, unit='D')
 
 def ols_fit(x, y):
     x_mean = np.mean(x)

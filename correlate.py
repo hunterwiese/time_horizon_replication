@@ -69,7 +69,7 @@ def plot_correlation_matrix(matrix, labels, title):
     fig.tight_layout()
 
 def correlation_results(df, model_release_dates):
-    correlation_inputs_dict = correlation_inputs_struct(paper_df)
+    correlation_inputs_dict = correlation_inputs_struct(df)
     correlation_inputs_dict = dict(sorted(correlation_inputs_dict.items(), key=lambda item: model_release_dates[item[0]]))
     corr_input_list = [corr_input for _, corr_input in correlation_inputs_dict.items()]
     aliases = [alias for alias, _ in correlation_inputs_dict.items()]

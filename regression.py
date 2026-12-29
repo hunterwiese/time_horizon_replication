@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import time
-from data import time_horizon_1_0_data, run_weights, paper_df_with_recomputed_weights
+from data import paper_df_with_recomputed_weights, bucketed_weighted_success_rates, logarithmic_bucket_edges, standard_errors, MODELS_IN_PAPER
 from dataclasses import dataclass
 
 
@@ -204,26 +204,56 @@ def th_logistic_fit(model_data, fit_method="newton", slope_penalty_factor=0.01):
     elif fit_method == "gradient_descent":
         result = centered_gd_logistic(x_log, y, weights, slope_penalty_factor, learning_rate=1.0)
     else:
-        raise ValueError(f"Fit method \"{method}\" is not supported. Plese choose \"newton\" or \"gradient_descent\".")
+        raise ValueError(f"Fit method \"{fit_method}\" is not supported. Plese choose \"newton\" or \"gradient_descent\".")
     return result
 
 def time_horizon_from_logistic(logistic_fit, time_horizon):
     return compute_time_horizon(time_horizon, logistic_fit.a, logistic_fit.b)
 
-def plot_th_fit(x, y, result):
-    plt.figure()
-    plt.scatter(x, y)
-    plt.xscale('log')
-    x_sorted = np.sort(x)
+def plot_th_fit(model_df, result, title, ax=None):
+    if ax is None:
+        fig, ax = plt.subplots()
+    x_min = model_df["human_minutes"].min()
+    x_max = model_df["human_minutes"].max()    
+    grid_minutes = np.logspace(np.log10(x_min), np.log10(x_max), 400)
+    ax.set_title(title)
+    rates = bucketed_weighted_success_rates(model_df)
+    weights = model_df["recomputed_weight"].to_numpy(copy=True)
+    errors = 2 * standard_errors(rates.to_numpy(), weights)
+    ax.set_xscale("log")
+    ax.bar(logarithmic_bucket_edges[:-1], rates, yerr=errors, width=np.diff(logarithmic_bucket_edges), align="edge", alpha=0.3)
     if result.converged:
-        plt.plot(x_sorted, compute_success_prob(x_sorted, result.a, result.b))
+         ax.plot(grid_minutes, compute_success_prob(grid_minutes, result.a, result.b))
+    return ax
+
+def all_regresion_results(df):
+    fig, axes = plt.subplots(
+        3,
+        4,
+        figsize=(18, 12),
+        sharex=True,
+        sharey=True,  # Optional: keeps scales aligned across models
+        constrained_layout=True,  # Prevents titles and tick labels from overlapping
+    )
+
+    for alias, ax in zip(MODELS_IN_PAPER, axes.flat):
+        model_df = df[df["alias"] == alias]
+        result = th_logistic_fit(model_df)
+        plot_th_fit(model_df, result, alias, ax=ax)
+
+    for ax in axes.flat[len(MODELS_IN_PAPER) :]:
+        ax.set_visible(False)
+
+def compare_regression_runtimes(df):
     
+    for alias in MODELS_IN_PAPER:
+        model_df = df[df["alias"] == alias]
+        result = th_logistic_fit(model_df)
+
 
 if __name__ == "__main__":
     df = paper_df_with_recomputed_weights()
     model_df = df[df["alias"] == "Claude 3.7 Sonnet"]
     result = th_logistic_fit(model_df)
-    x = model_df["human_minutes"].to_numpy(copy=True)
-    y = model_df["score_binarized"].to_numpy(copy=True)
-    plot_th_fit(x, y, result)
+    plot_th_fit(model_df, result, "Claude 3.7 Sonnet")
     plt.show()
