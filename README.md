@@ -33,6 +33,9 @@ bootstrap.py contains code to run a hierarchical resampling of task families, th
 
 # Task Success Rate Correlations
 
+![Success Rate Correlations](images/success_rate_correlation_matrix.png)
+![Excess Success Rate Correlations](images/excess_success_rate_correlation_matrix.png)
+
 correlate.py contains code for calculating the Pearson Correlation between the observed success rates and fractional excess success rates for each shared task for every model pair in the evaluated set.
 
 Task success rates are positively correlated for every model pair, and success rates for models released close in time tend to be strongly correlated.
