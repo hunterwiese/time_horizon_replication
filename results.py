@@ -1,7 +1,7 @@
 from data import paper_df_with_recomputed_weights, get_model_release_dates, plot_bucketed_data, bucketed_task_counts
 from trend import compute_time_horizons_1_0
 from bootstrap import plot_bootstrap_results
-from regression import all_regresion_results
+from regression import all_regression_results
 from correlate import correlation_results
 import matplotlib.pyplot as plt
 import pandas as pd
