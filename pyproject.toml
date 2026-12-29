@@ -1,0 +1,23 @@
+[project]
+name = "time-horizon-replication"
+version = "0.1.0"
+description = "A from-scratch replication of METR's AI time horizons analysis"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "pyyaml",
+    "requests",
+    "pytest",
+    "scikit-learn",
+]
+
+# The repo is a set of scripts, so installing it only installs the dependencies.
+[tool.setuptools]
+py-modules = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

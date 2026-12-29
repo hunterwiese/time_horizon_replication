@@ -10,6 +10,18 @@ time-horizon analysis. The data used in this repo and METR's code can be found a
 
 <p align="center"><em>Error bars and the shaded region show 95% bootstrap confidence intervals for each model's time horizon and for the trend line.</em></p>
 
+# How to run
+
+Requires Python 3.10 or later. From the repo root:
+
+```
+pip install -e .
+python results.py
+pytest
+```
+
+`results.py` displays the plots below, except for the 80% time horizon plot, which is displayed by `bootstrap.py`. METR's data is downloaded automatically, so an internet connection is needed.
+
 # Tasks and Task Weights
 
 <p align="center">
