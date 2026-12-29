@@ -1,6 +1,7 @@
-from data import time_horizon_1_0_data, MODELS_IN_PAPER, run_weights, get_model_release_dates, paper_df_with_recomputed_weights
+from data import MODELS_IN_PAPER, get_model_release_dates, paper_df_with_recomputed_weights
 import pandas as pd
-from trend import compute_time_horizons_1_0, plot_time_horizons, fit_trend_line
+import matplotlib.pyplot as plt
+from trend import compute_time_horizons_1_0, plot_time_horizons, fit_trend_line, number_dates, unnumber_dates
 from collections import defaultdict
 import numpy as np
 
@@ -45,8 +46,37 @@ def save_replicant_results(results, time_horizons):
             results[alias].append(np.nan)
         else:
             results[alias].append(model_row["time_horizon"].iloc[0])
+
+def get_model_bounds(bootstrap_results, time_horizons):
+    lo, hi = np.array([np.nanpercentile(bootstrap_results[a], [2.5, 97.5]) for a in time_horizons["alias"]]).T
+    return np.array([lo, hi])
     
-    
+def plot_bootstrap_results(time_horizons, bootstrap_results, title):
+    number_release_dates = number_dates(time_horizons["release_date"]).to_numpy(copy=True)
+    grid = np.arange(0, number_release_dates.max() + 1)
+    predictions = 2 ** (np.outer(bootstrap_results["m"], grid) + bootstrap_results["b"].to_numpy()[:, None])
+    lower, upper = np.percentile(predictions, [2.5, 97.5], axis=0)
+    model_bounds = get_model_bounds(bootstrap_results, time_horizons)
+    bounds = get_model_bounds(bootstrap_results, time_horizons)          # shape (2, N): [lower, upper
+    yerr = np.vstack([time_horizons["time_horizon"] - bounds[0], bounds[1] - time_horizons["time_horizon"]])      # h = point estimates, same order
+    yerr = np.clip(yerr, 0, None) 
+    fig, ax = plt.subplots()
+    ax.set_title(title)
+    ax.set_yscale('log', base=2)
+    ax.errorbar(
+    time_horizons["release_date"],
+    time_horizons["time_horizon"],
+    yerr=yerr,
+    fmt="o",  # Marker style for points
+    color="#1f77b4",
+    ecolor="#1f77b4",  # Error bar color
+    elinewidth=1.5,
+    capsize=3,
+    alpha=0.8,
+    )
+    m, b, y = fit_trend_line(time_horizons["release_date"], time_horizons["time_horizon"])
+    ax.plot(time_horizons["release_date"], y, color="black")
+    ax.fill_between(unnumber_dates(grid), lower, upper, color="steelblue", alpha=0.3, label="Shaded Region")
     
 def bootstrap(df, model_release_dates, n, seed, success_rate=0.5, output_filename="bootstrap_results.csv"):
     results = defaultdict(list)
@@ -60,9 +90,9 @@ def bootstrap(df, model_release_dates, n, seed, success_rate=0.5, output_filenam
         time_horizons = compute_time_horizons_1_0(resampled_df, model_release_dates, success_rate)
         save_replicant_results(results, time_horizons)
     
-    df = pd.DataFrame(results)
-    df.to_csv(output_filename, index=False)
-    return df
+    results_df = pd.DataFrame(results)
+    results_df.to_csv(output_filename, index=False)
+    return results_df
 
 def calculate_doubling_times(df):
     assert (df["m"] > 0).all(), "Expected positive slopes."
@@ -77,11 +107,13 @@ if __name__ == '__main__':
     paper_df = paper_df_with_recomputed_weights()
     model_release_dates = get_model_release_dates()
     if recompute_bootstrap_results:
-        bootstrap_results = bootstrap(paper_df, model_release_dates, 10000, seed, success_rate=0.5, output_filename="bootstrap_results_0_5.csv")
-        bootstrap_results = bootstrap(paper_df, model_release_dates, 10000, seed, success_rate=0.8, output_filename="bootstrap_results_0_8.csv")
+        bootstrap(paper_df, model_release_dates, 10000, seed, success_rate=0.5, output_filename="bootstrap_results_0_5.csv")
+        bootstrap(paper_df, model_release_dates, 10000, seed, success_rate=0.8, output_filename="bootstrap_results_0_8.csv")
     results_50 = pd.read_csv("bootstrap_results_0_5.csv")
     results_80 = pd.read_csv("bootstrap_results_0_8.csv")
     calculate_doubling_times(results_50)
     calculate_doubling_times(results_80)
     time_horizons = compute_time_horizons_1_0(paper_df, model_release_dates)
-    plot_time_horizons(time_horizons)
+    plot_time_horizons(time_horizons, "50% Success Rate Time Horizons")
+    plot_bootstrap_results(time_horizons, results_50, "50% Success Rate Time Horizons")
+    plt.show()
