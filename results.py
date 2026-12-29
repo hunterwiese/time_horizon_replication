@@ -15,7 +15,7 @@ if __name__ == '__main__':
     bootstrap_results_50 = pd.read_csv(BOOTSTRAP_RESULTS_FILE)
 
     plot_bucketed_data(df, bucketed_task_counts(df), "Task Counts")
-    all_regresion_results(df)
+    all_regression_results(df)
     plot_bootstrap_results(time_horizons, bootstrap_results_50, success_rate=0.5)
     correlation_results(df, model_release_dates)
     plt.show()

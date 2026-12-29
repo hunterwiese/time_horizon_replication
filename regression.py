@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import time
-from data import paper_df_with_recomputed_weights, bucketed_weighted_success_rates, logarithmic_bucket_edges, bucket_edge_labels, standard_errors, MODELS_IN_PAPER
+from data import paper_df_with_recomputed_weights, bucketed_weighted_success_rates, logarithmic_bucket_edges, bucket_edge_labels, MODELS_IN_PAPER
 from dataclasses import dataclass
 
 
@@ -14,7 +14,7 @@ def compute_time_horizon(y, a, b):
         raise ValueError(f"Cannot compute time horizon for {y}. Please choose a value greater than 0 and less than 1.")
     return 2**((np.log(y/(1-y)) - a)/b)
 
-def ConditionallyPrint(should_print, string):
+def conditionally_print(should_print, string):
     if should_print:
         print(string)
 
@@ -97,7 +97,7 @@ class LogisticRegression:
 
     def fit_newton(self):
         start_time = time.perf_counter()
-        ConditionallyPrint(self.verbose, f"Fitting with Newton's method\nStarting a: {self.a}\nStarting b: {self.b}")
+        conditionally_print(self.verbose, f"Fitting with Newton's method\nStarting a: {self.a}\nStarting b: {self.b}")
         max_epochs = 1000
         epoch = 0
         converged = False
@@ -108,7 +108,7 @@ class LogisticRegression:
             grad_a = self.grad_a(y_pred)
             grad_b = self.grad_b(y_pred)
             grad_norm = abs(grad_a) + abs(grad_b)
-            ConditionallyPrint(self.verbose, f"Epoch {epoch} grad_norm: {grad_norm}")
+            conditionally_print(self.verbose, f"Epoch {epoch} grad_norm: {grad_norm}")
             if grad_norm < 2e-8:
                 converged = True
                 break
@@ -134,16 +134,16 @@ class LogisticRegression:
             epoch += 1
 
         elapsed = time.perf_counter() - start_time
-        ConditionallyPrint(self.verbose, f"Training time: {elapsed:.2f} seconds")
+        conditionally_print(self.verbose, f"Training time: {elapsed:.2f} seconds")
         bce = self.weighted_bce(self.a, self.b)
-        ConditionallyPrint(self.verbose, f"Final weighted bce: {bce}\nTotal epochs: {epoch}\nFinal a: {self.a}\nFinal b: {self.b}")
+        conditionally_print(self.verbose, f"Final weighted bce: {bce}\nTotal epochs: {epoch}\nFinal a: {self.a}\nFinal b: {self.b}")
         if converged:
             message = "converged"
         return LogisticFitResult(a=self.a, b=self.b, converged=converged, n_iter=epoch, grad_norm=grad_norm, message=message)
 
     def fit_gd(self, learning_rate):
         start_time = time.perf_counter()
-        ConditionallyPrint(self.verbose, f"Fitting with gradient descent\nStarting a: {self.a}\nStarting b: {self.b}")
+        conditionally_print(self.verbose, f"Fitting with gradient descent\nStarting a: {self.a}\nStarting b: {self.b}")
         max_epochs = 10000000
         epoch = 0
         converged = False
@@ -152,7 +152,7 @@ class LogisticRegression:
         while epoch < max_epochs:
             if epoch % 100000 == 0:
                 bce = self.weighted_bce(self.a, self.b)
-                ConditionallyPrint(self.verbose, f"Epoch {epoch} weighted bce: {bce}")
+                conditionally_print(self.verbose, f"Epoch {epoch} weighted bce: {bce}")
             y_pred = self.predict(self.x)
             grad_a = self.grad_a(y_pred)
             grad_b = self.grad_b(y_pred)
@@ -165,9 +165,9 @@ class LogisticRegression:
                 break
 
         elapsed = time.perf_counter() - start_time
-        ConditionallyPrint(self.verbose, f"Training time: {elapsed:.2f} seconds")
+        conditionally_print(self.verbose, f"Training time: {elapsed:.2f} seconds")
         bce = self.weighted_bce(self.a, self.b)
-        ConditionallyPrint(self.verbose, f"Final weighted bce: {bce}\nTotal epochs: {epoch}\nFinal a: {self.a}\nFinal b: {self.b}")
+        conditionally_print(self.verbose, f"Final weighted bce: {bce}\nTotal epochs: {epoch}\nFinal a: {self.a}\nFinal b: {self.b}")
         if converged:
             message = "converged"
         return LogisticFitResult(a=self.a, b=self.b, converged=converged, n_iter=epoch, grad_norm=grad_norm, message=message)
@@ -180,7 +180,7 @@ class LogisticRegression:
         elif method == "gradient_descent":
             return self.fit_gd(learning_rate)
         else:
-            raise ValueError(f"Fit method \"{method}\" is not supported. Plese choose \"newton\" or \"gradient_descent\".")
+            raise ValueError(f"Fit method \"{method}\" is not supported. Please choose \"newton\" or \"gradient_descent\".")
 
 def centered_gd_logistic(x, y, weights, slope_penalty_factor, learning_rate):
     x_avg = np.sum(x*weights)
@@ -204,7 +204,7 @@ def th_logistic_fit(model_data, fit_method="newton", slope_penalty_factor=0.01):
     elif fit_method == "gradient_descent":
         result = centered_gd_logistic(x_log, y, weights, slope_penalty_factor, learning_rate=1.0)
     else:
-        raise ValueError(f"Fit method \"{fit_method}\" is not supported. Plese choose \"newton\" or \"gradient_descent\".")
+        raise ValueError(f"Fit method \"{fit_method}\" is not supported. Please choose \"newton\" or \"gradient_descent\".")
     return result
 
 def time_horizon_from_logistic(logistic_fit, time_horizon):
@@ -217,18 +217,16 @@ def plot_th_fit(model_df, result, title, ax=None):
     x_max = model_df["human_minutes"].max()    
     grid_minutes = np.logspace(np.log10(x_min), np.log10(x_max), 400)
     ax.set_title(title)
-    rates = bucketed_weighted_success_rates(model_df)
-    weights = model_df["recomputed_weight"].to_numpy(copy=True)
-    errors = 2 * standard_errors(rates.to_numpy(), weights)
+    rates, standard_errors = bucketed_weighted_success_rates(model_df)
     ax.set_xscale("log")
     ax.set_xticks(logarithmic_bucket_edges[::2], bucket_edge_labels[::2], rotation=45, ha="right")
     ax.minorticks_off()
-    ax.bar(logarithmic_bucket_edges[:-1], rates, yerr=errors, width=np.diff(logarithmic_bucket_edges), align="edge", alpha=0.3)
+    ax.bar(logarithmic_bucket_edges[:-1], rates, yerr=2 * standard_errors, width=np.diff(logarithmic_bucket_edges), align="edge", alpha=0.3)
     if result.converged:
          ax.plot(grid_minutes, compute_success_prob(grid_minutes, result.a, result.b))
     return ax
 
-def all_regresion_results(df):
+def all_regression_results(df):
     fig, axes = plt.subplots(
         3,
         4,

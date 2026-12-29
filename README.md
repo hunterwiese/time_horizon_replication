@@ -16,7 +16,7 @@ time-horizon analysis. The data used in this repo and METR's code can be found a
   <img src="images/task_counts.png" alt="Histogram of the number of tasks in each human completion time range" width="600">
 </p>
 
-Human time measurements for tasks in the dataset range from one second to 16 hours. Tasks are divided into task families and each task is weighted by the inverse square of the number of tasks in each family since they are assumed to be only partially independent. Each task is run multiple times per model, and runs are weighted by the inverse total number of runs on their task and model. Weights are then rescaled such that the sum of weights for each model is 1.
+Human time measurements for tasks in the dataset range from about one second to 18.5 hours. Tasks are divided into task families and each task is weighted by the inverse square root of the number of tasks in each family since they are assumed to be only partially independent. Each task is run multiple times per model, and runs are weighted by the inverse total number of runs on their task and model. Weights are then rescaled such that the sum of weights for each model is 1.
 
 ```math
 w_r = \frac{1}{N_{rm} \sqrt{N_T}}
@@ -38,7 +38,7 @@ The recalculated weights used in this repo match METR's up to 7 decimal places.
 
 <p align="center"><em>Bars are weighted success rates per time range with ±2 standard error bars, and curves are the logistic fits.</em></p>
 
-regression.py contains a LogisticRegression class, built in numpy which supports grandient descent and Newton's method (IRLS). Gradient descent takes steps based on the first derivative of the loss function at the evaluated point. Newton's method takes into account the second derivative of the loss function at the evaluated point to fit a parabola to it and steps to the bottom of the parabola. The LogisticRegression class uses backtracking to correct large Newton steps that would otherwise increase the loss in certain cases.
+regression.py contains a LogisticRegression class, built in numpy which supports gradient descent and Newton's method (IRLS). Gradient descent takes steps based on the first derivative of the loss function at the evaluated point. Newton's method takes into account the second derivative of the loss function at the evaluated point to fit a parabola to it and steps to the bottom of the parabola. The LogisticRegression class uses backtracking to correct large Newton steps that would otherwise increase the loss in certain cases.
 
 Newton steps are practical to compute for logistic regression since there are only two parameters, and fits using Newton's method generally converge much faster than those using gradient descent, so I use Newton's method by default in the rest of the repo.
 
@@ -56,7 +56,7 @@ To prevent fits from blowing up for certain models, METR adds an L2 penalty on t
 
 trend.py plots each evaluated model with its release date on the x axis and the log base 2 of its time horizon on the y axis, which is computed using the logistic fits from regression.py.
 
-bootstrap.py contains code to run a hierarchical resampling of task families, then tasks, then runs for each model. This hierarchical resampling is chosen over just resampling runs, since runs within the same task and tasks within the same run are assumed to not be completely independent, and this gives more information about the impact that the choices of tasks and task families have on the results.
+bootstrap.py contains code to run a hierarchical resampling of task families, then tasks, then runs for each model. This hierarchical resampling is chosen over just resampling runs, since runs within the same task and tasks within the same family are assumed to not be completely independent, and this gives more information about the impact that the choices of tasks and task families have on the results.
 
 # Task Success Rate Correlations
 

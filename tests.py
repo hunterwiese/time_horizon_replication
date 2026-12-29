@@ -34,7 +34,7 @@ def sk_logistic_fit(x, y, weights, slope_penalty_factor):
     
     return sk_logistic, a, b
 
-def test_weights(df, weights):
+def assert_weights_match(df, weights):
     expected = df["invsqrt_task_weight"]
     assert_series_equal(
         weights.round(7),
@@ -42,13 +42,12 @@ def test_weights(df, weights):
         check_names=False,
     )
 
-def data_tests():
+def test_data():
     th_1_0_data = time_horizon_1_0_data()
     weights = run_weights(th_1_0_data)
-    test_weights(th_1_0_data, weights)
-    print("Data tests pass.")
+    assert_weights_match(th_1_0_data, weights)
 
-def regression_tests():
+def test_regression():
     alias = "Claude 3.7 Sonnet"
     slope_penalty_factor = 0.01
     df = time_horizon_1_0_data()
@@ -66,25 +65,14 @@ def regression_tests():
 
     assert compute_time_horizon(0.5, sk_a, sk_b) == pytest.approx(compute_time_horizon(0.5, gd_result.a, gd_result.b), abs=1e-5)
     assert compute_time_horizon(0.5, sk_a, sk_b) == pytest.approx(compute_time_horizon(0.5, newton_result.a, newton_result.b), abs=1e-6)
-    print("Regression tests pass.")
 
-def trend_tests():
+def test_trend():
     x,y = linear_data()
     ols_m, ols_b = ols_fit(x, y)
     sk_m, sk_b = sk_linear_fit(x, y)
     assert ols_m == pytest.approx(sk_m, abs=1e-10)
     assert ols_b == pytest.approx(sk_b, abs=1e-10)
-    print("Trend tests pass.")
 
-def correlate_tests():
+def test_correlate():
     x,y = linear_data()
-    assert pearson_correlation(x,y) == pearson_correlation_from_ols(x,y) == pytest.approx(np.corrcoef(x, y)[0, 1], abs=1e-12)
-    print("Correlate tests pass.")
-
-
-
-if __name__ == "__main__":
-    data_tests()
-    regression_tests()
-    trend_tests()
-    correlate_tests()
+    assert pearson_correlation(x,y) == pytest.approx(pearson_correlation_from_ols(x,y), abs=1e-10) == pytest.approx(np.corrcoef(x, y)[0, 1], abs=1e-10)

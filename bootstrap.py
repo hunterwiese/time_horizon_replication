@@ -36,7 +36,7 @@ def get_sample_indices(samples_struct, rng):
     return np.concatenate(model_sample_arrays)
 
 def save_replicant_results(results, time_horizons):
-    m, b, _ = fit_trend_line(time_horizons["release_date"], time_horizons["time_horizon"])
+    m, b, *_ = fit_trend_line(time_horizons["release_date"], time_horizons["time_horizon"])
     results["m"].append(m)
     results["b"].append(b)
     for alias in MODELS_IN_PAPER:
@@ -56,7 +56,6 @@ def plot_bootstrap_results(time_horizons, bootstrap_results, success_rate):
     grid = np.arange(0, number_release_dates.max() + 1)
     predictions = 2 ** (np.outer(bootstrap_results["m"], grid) + bootstrap_results["b"].to_numpy()[:, None])
     lower, upper = np.percentile(predictions, [2.5, 97.5], axis=0)
-    model_bounds = get_model_bounds(bootstrap_results, time_horizons)
     bounds = get_model_bounds(bootstrap_results, time_horizons)
     yerr = np.vstack([time_horizons["time_horizon"] - bounds[0], bounds[1] - time_horizons["time_horizon"]])
     yerr = np.clip(yerr, 0, None) 
@@ -75,7 +74,7 @@ def plot_bootstrap_results(time_horizons, bootstrap_results, success_rate):
     )
     m, b, y, r2 = fit_trend_line(time_horizons["release_date"], time_horizons["time_horizon"])
     ax.plot(time_horizons["release_date"], y, color="black")
-    ax.fill_between(unnumber_dates(grid), lower, upper, color="steelblue", alpha=0.3, label="Shaded Region")
+    ax.fill_between(unnumber_dates(grid), lower, upper, color="steelblue", alpha=0.3)
     add_plot_text(ax, r2, 1/m)    
 
 def bootstrap(df, model_release_dates, n, seed, success_rate=0.5, output_filename="bootstrap_results.csv"):

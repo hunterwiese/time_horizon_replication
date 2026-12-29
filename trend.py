@@ -13,7 +13,7 @@ GPT_2_RELEASE_DATE = datetime(2019, 2, 14)
 def calculate_r2(y, y_pred):
     return 1 - np.sum((y - y_pred)**2) / np.sum((y - np.mean(y))**2)
 
-def UpdateTimeHorizonsDict(time_horizons, alias, release_date, th):
+def update_time_horizons_dict(time_horizons, alias, release_date, th):
     time_horizons["alias"].append(alias)
     time_horizons["release_date"].append(release_date)
     time_horizons["time_horizon"].append(th)
@@ -29,9 +29,9 @@ def compute_time_horizons_1_0(df, model_release_dates, success_rate = 0.5, short
                 raise ValueError(f"Fit for model {alias} failed for non single class data: {fit}")
             if shortest_task_imputation and fit.single_class == 0:
                 shortest_task_time = model_data["human_minutes"].min()
-                UpdateTimeHorizonsDict(time_horizons, alias, release_date, shortest_task_time)
+                update_time_horizons_dict(time_horizons, alias, release_date, shortest_task_time)
             continue
-        UpdateTimeHorizonsDict(time_horizons, alias, release_date, time_horizon_from_logistic(fit, success_rate))
+        update_time_horizons_dict(time_horizons, alias, release_date, time_horizon_from_logistic(fit, success_rate))
 
     df = pd.DataFrame(time_horizons).sort_values(by="release_date")
     return df
@@ -96,7 +96,6 @@ def plot_time_horizons(time_horizons, success_rate):
     ax.scatter(time_horizons["release_date"], time_horizons["time_horizon"], color="blue")
     m, b, y, r2 = fit_trend_line(time_horizons["release_date"], time_horizons["time_horizon"])
     ax.plot(time_horizons["release_date"], y, color="black")
-    add_custom_y_ticks(ax)
     add_plot_text(ax, r2, 1/m)
 
 if __name__ == '__main__':
