@@ -76,7 +76,7 @@ def add_custom_y_ticks(ax):
 
 def set_th_axes_and_title(ax, success_rate):
     ax.set_title("Length of tasks AI agents have been able to complete autonomously")
-    ax.set_ylabel(f"Task time (for humans) that model completes\nwith {int(success_rate*100)}% success rate")
+    ax.set_ylabel(f"Task time (for humans) that model completes\nwith {round(success_rate*100)}% success rate")
     ax.set_xlabel("Model release date")
     ax.set_yscale('log', base=2)
     add_custom_y_ticks(ax)
@@ -84,7 +84,7 @@ def set_th_axes_and_title(ax, success_rate):
 def add_plot_text(ax, r2, doubling_time):
     ax.text(
         0.98, 0.02,
-        f"Doubling time: {int(doubling_time)} days\n$R^2 = {r2:.3f}$",
+        f"Doubling time: {round(doubling_time)} days\n$R^2 = {r2:.3f}$",
         transform=ax.transAxes,
         ha="right",
         va="bottom",
